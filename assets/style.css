@@ -437,3 +437,20 @@ body.gate-open { overflow: hidden; }
   .hero-split { grid-template-columns: 1fr; gap: 20px; }
   .sponsor-mini { width: 132px; }
 }
+
+/* 站内公告条 */
+.announce {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.announce .ico { flex: none; font-size: 16px; line-height: 1.4; }
+.announce b { color: var(--accent); }
+.announce a { color: var(--accent); text-decoration: underline; }
