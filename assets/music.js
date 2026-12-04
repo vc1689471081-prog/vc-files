@@ -20,7 +20,7 @@
     '    <button class="mp-btn mp-pick" type="button">换歌</button>' +
     '    <button class="mp-btn mp-close" type="button" aria-label="收起">✕</button>' +
     '  </div>' +
-    '  <div class="mp-note">长按光碟也能换歌</div>' +
+    '  <div class="mp-note">长按光碟也能换歌<br>若你还在放别的音乐，两边会同时响、可能混在一起</div>' +
     '</div>' +
     '<div class="music-disc" role="button" tabindex="0" aria-label="背景音乐：点一下展开">' +
     '  <div class="disc-ring"></div>' +
@@ -112,6 +112,8 @@
   }
 
   function play() {
+    markPlaying(true);
+    startHeartbeat();
     if (usingFallback) {
       if (!synth) synth = Synth();
       if (synth) { synth.start(); setPlayingUI(true); return; }
@@ -121,6 +123,8 @@
   }
 
   function pause() {
+    markPlaying(false);
+    stopHeartbeat();
     if (usingFallback && synth) synth.stop();
     audio.pause();
     setPlayingUI(false);
@@ -160,6 +164,62 @@
   });
 
 
+
+  /* ---------------- 其它页面/其它音频检测 ----------------
+     浏览器拿不到「别的 App 在放歌」这种系统信息，
+     但可以知道「本站另一个标签页正在放」，以及「本页是不是在后台」。
+     规则：只要已经有一处在响，本页就不自动播，避免两个声音糊在一起。 */
+  var TAB_ID = Math.random().toString(36).slice(2);
+  var LOCK_KEY = "vc_music_playing_at";
+  var ch = null;
+  try { ch = new BroadcastChannel("vc-music"); } catch (e) {}
+
+  function markPlaying(on) {
+    try {
+      if (on) localStorage.setItem(LOCK_KEY, String(Date.now()));
+      else if (localStorage.getItem(LOCK_KEY)) localStorage.removeItem(LOCK_KEY);
+    } catch (e) {}
+    if (ch) {
+      try { ch.postMessage({ type: on ? "play" : "pause", id: TAB_ID }); } catch (e) {}
+    }
+  }
+
+  function someoneElsePlaying() {
+    try {
+      var v = parseInt(localStorage.getItem(LOCK_KEY) || "0", 10);
+      return v && Date.now() - v < 5000;
+    } catch (e) { return false; }
+  }
+
+  var heartbeat = null;
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeat = setInterval(function () {
+      if (!audio.paused || wrap.classList.contains("playing")) markPlaying(true);
+    }, 2000);
+  }
+  function stopHeartbeat() { if (heartbeat) { clearInterval(heartbeat); heartbeat = null; } }
+
+  window.addEventListener("pagehide", function () { markPlaying(false); stopHeartbeat(); });
+  window.addEventListener("beforeunload", function () { markPlaying(false); });
+
+  if (ch) {
+    ch.onmessage = function (ev) {
+      var d = ev.data || {};
+      if (d.id === TAB_ID) return;
+      if (d.type === "play" && wrap.classList.contains("playing")) {
+        // 别的页面开始放了，本页主动让位，避免混音
+        pause();
+        setNote("另一个页面正在播放，本页已暂停");
+      }
+    };
+  }
+
+  function setNote(txt) {
+    var n = wrap.querySelector(".mp-note");
+    if (n && txt) n.innerHTML = txt;
+  }
+
   /* ---------------- 自动播放 ---------------- */
   var waitingGesture = false;
 
@@ -179,6 +239,17 @@
   }
 
   function tryAutoplay() {
+    if (document.visibilityState !== "visible") {
+      setPlayingUI(false);
+      installOneTapStart();
+      return;
+    }
+    if (someoneElsePlaying()) {
+      setPlayingUI(false);
+      setNote("检测到另一个页面正在播放音乐<br>本页不自动播放，避免两个声音混在一起");
+      installOneTapStart();
+      return;
+    }
     audio.muted = false;
     audio.volume = 0.6;
     var p = audio.play();
