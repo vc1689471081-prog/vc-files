@@ -45,6 +45,67 @@
     tipTimer = setTimeout(function () { tipBox.classList.remove("show"); }, 2600);
   }
 
+
+  /* ---------- 隐藏页入口：连点 10 次花瓣 ---------- */
+  var SECRET_PAGE = "galgame.html";
+  var PASS = "VC分享";
+  var clicks = 0;
+  var gateShown = false;
+
+  function openGate() {
+    if (gateShown) return;
+    gateShown = true;
+
+    var mask = document.createElement("div");
+    mask.className = "vc-gate";
+    mask.innerHTML =
+      '<div class="vc-gate-card" role="dialog" aria-modal="true" aria-label="口令">' +
+      '  <h3>口令</h3>' +
+      '  <p class="vc-gate-sub">输入口令才能进入</p>' +
+      '  <input class="vc-gate-input" type="password" autocomplete="off" placeholder="请输入口令" />' +
+      '  <div class="vc-gate-row">' +
+      '    <button class="vc-gate-ok" type="button">进入</button>' +
+      '    <button class="vc-gate-cancel" type="button">取消</button>' +
+      '  </div>' +
+      '  <p class="vc-gate-err"></p>' +
+      '</div>';
+    document.body.appendChild(mask);
+
+    var input = mask.querySelector(".vc-gate-input");
+    var err = mask.querySelector(".vc-gate-err");
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 60);
+
+    function close() {
+      gateShown = false;
+      mask.remove();
+    }
+    function submit() {
+      if (input.value.trim() === PASS) {
+        try { localStorage.setItem("vc_gal_ok", "1"); } catch (e) {}
+        location.href = SECRET_PAGE;
+      } else {
+        err.textContent = "口令不对";
+        mask.querySelector(".vc-gate-card").classList.remove("shake");
+        void mask.offsetWidth;
+        mask.querySelector(".vc-gate-card").classList.add("shake");
+      }
+    }
+
+    mask.querySelector(".vc-gate-ok").addEventListener("click", submit);
+    mask.querySelector(".vc-gate-cancel").addEventListener("click", close);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") submit();
+      if (e.key === "Escape") close();
+    });
+    mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
+  }
+
+  function countClick() {
+    if (gateShown) return;
+    clicks++;
+    if (clicks >= 10) { clicks = 0; openGate(); }
+  }
+
   var COLORS = [
     "#ffd9e4", "#ffc4d6", "#ffe8f0", "#f7b7cb", "#fff1f6"
   ];
@@ -85,6 +146,7 @@
     inner.addEventListener("pointerdown", function (e) {
       e.stopPropagation();
       showTip(e.clientX, e.clientY);
+      countClick();
     });
 
     outer.appendChild(inner);
