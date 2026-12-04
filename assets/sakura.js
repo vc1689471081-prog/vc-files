@@ -1,4 +1,7 @@
-/* 樱花飘落：纯 DOM + CSS，轻量、可关闭（prefers-reduced-motion） */
+/* 樱花飘落 · 轻量版
+   思路：只用 transform + opacity（合成层动画，不触发重排/重绘），
+   花瓣用「外层下落 + 内层摆动」两层包裹，避免同一元素上多个 transform 打架。
+   目标：30 帧的老手机也不掉帧 —— 桌面 30 片 / 平板 22 片 / 手机 16 片。 */
 (function () {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -7,34 +10,66 @@
   layer.setAttribute("aria-hidden", "true");
   document.body.appendChild(layer);
 
-  var COLORS = ["#f8c6d4", "#fbd7e2", "#f7b9cb", "#ffe6ee"];
-  var MAX = window.innerWidth < 640 ? 14 : 24;
+  var COLORS = [
+    "#ffd9e4", "#ffc4d6", "#ffe8f0", "#f7b7cb", "#fff1f6"
+  ];
 
-  function petal() {
-    var p = document.createElement("i");
-    p.className = "petal";
-    var size = 8 + Math.random() * 12;
-    var left = Math.random() * 100;
-    var dur = 9 + Math.random() * 10;
-    var delay = -Math.random() * dur;
-    var sway = 40 + Math.random() * 90;
-    p.style.cssText =
-      "left:" + left + "%;" +
-      "width:" + size + "px;height:" + (size * 0.82) + "px;" +
-      "background:" + COLORS[(Math.random() * COLORS.length) | 0] + ";" +
-      "animation-duration:" + dur + "s," + (3 + Math.random() * 3).toFixed(1) + "s;" +
-      "animation-delay:" + delay + "s,0s;" +
-      "--sway:" + sway + "px;" +
-      "opacity:" + (0.45 + Math.random() * 0.45).toFixed(2) + ";";
-    layer.appendChild(p);
+  function count() {
+    var w = window.innerWidth;
+    if (w < 560) return 16;
+    if (w < 900) return 22;
+    return 30;
   }
 
-  for (var i = 0; i < MAX; i++) petal();
+  function petal() {
+    var outer = document.createElement("span");
+    outer.className = "petal-wrap";
 
+    var inner = document.createElement("i");
+    inner.className = "petal";
+
+    var size = 7 + Math.random() * 13;            // 7 ~ 20 px
+    var dur = 13 + Math.random() * 13;            // 13 ~ 26 s
+    var swayDur = 3.4 + Math.random() * 3.2;      // 3.4 ~ 6.6 s
+    var sway = 30 + Math.random() * 110;          // 横向摆幅
+    var rot = 180 + Math.random() * 260;          // 自转角度
+    var op = 0.35 + Math.random() * 0.45;
+
+    outer.style.left = (Math.random() * 104 - 2) + "%";
+    outer.style.animationDuration = dur + "s";
+    outer.style.animationDelay = (-Math.random() * dur) + "s";
+    outer.style.opacity = op.toFixed(2);
+
+    inner.style.width = size + "px";
+    inner.style.height = (size * 0.78).toFixed(1) + "px";
+    inner.style.background = COLORS[(Math.random() * COLORS.length) | 0];
+    inner.style.animationDuration = swayDur + "s, " + (dur * 0.35).toFixed(1) + "s";
+    inner.style.setProperty("--sway", sway.toFixed(0) + "px");
+    inner.style.setProperty("--rot", rot.toFixed(0) + "deg");
+
+    outer.appendChild(inner);
+    layer.appendChild(outer);
+  }
+
+  for (var i = 0; i < count(); i++) petal();
+
+  var timer = null;
   window.addEventListener("resize", function () {
-    var want = window.innerWidth < 640 ? 14 : 24;
-    if (want > layer.childElementCount) {
-      for (var i = layer.childElementCount; i < want; i++) petal();
-    }
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var want = count();
+      var have = layer.childElementCount;
+      if (want > have) {
+        for (var i = have; i < want; i++) petal();
+      } else {
+        for (var i = have; i > want; i--) layer.removeChild(layer.lastElementChild);
+      }
+    }, 400);
+  });
+
+  /* 切到后台就暂停动画，回来再继续 —— 省电 */
+  document.addEventListener("visibilitychange", function () {
+    layer.style.animationPlayState = document.hidden ? "paused" : "";
+    layer.style.display = document.hidden ? "none" : "";
   });
 })();
