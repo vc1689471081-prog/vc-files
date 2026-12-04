@@ -1,118 +1,241 @@
-/* 悬浮光碟播放器
-   - 默认曲目：assets/music/flower-dance.mp3（花之舞）
-   - 点光碟：播放 / 暂停
-   - 长按光碟（约 0.55s）或右键：打开文件选择，选本地音乐（会记在 IndexedDB，下次自动带回来） */
+/* 悬浮光碟播放器（可拖动 / 点击展开 / 有暂停键）
+   · 点击光碟：展开或收起小面板
+   · 面板里：播放·暂停、换歌、关闭
+   · 长按或右键光碟：直接换歌
+   · 默认曲目 assets/music/flower-dance.mp3；没有这个文件时用内置的柔和小调环境音兜底，保证一定有声音
+*/
 (function () {
   var DEFAULT_SRC = "assets/music/flower-dance.mp3";
   var DEFAULT_NAME = "花之舞 · Flower Dance";
+  var FALLBACK_NAME = "环境音（花之舞未上传）";
 
+  /* ---------------- DOM ---------------- */
+  var wrap = document.createElement("div");
+  wrap.className = "music-widget";
+  wrap.innerHTML =
+    '<div class="music-panel" hidden>' +
+    '  <div class="mp-head"><span class="mp-title">花之舞 · Flower Dance</span></div>' +
+    '  <div class="mp-row">' +
+    '    <button class="mp-btn mp-play" type="button" aria-label="播放或暂停">▶</button>' +
+    '    <button class="mp-btn mp-pick" type="button">换歌</button>' +
+    '    <button class="mp-btn mp-close" type="button" aria-label="收起">✕</button>' +
+    '  </div>' +
+    '  <div class="mp-note">长按光碟也能换歌</div>' +
+    '</div>' +
+    '<div class="music-disc" role="button" tabindex="0" aria-label="背景音乐：点一下展开">' +
+    '  <div class="disc-ring"></div>' +
+    '  <div class="disc-label"><span class="disc-icon">♪</span></div>' +
+    '</div>';
+  document.body.appendChild(wrap);
+
+  var disc = wrap.querySelector(".music-disc");
+  var panel = wrap.querySelector(".music-panel");
+  var playBtn = wrap.querySelector(".mp-play");
+  var pickBtn = wrap.querySelector(".mp-pick");
+  var closeBtn = wrap.querySelector(".mp-close");
+  var titleEl = wrap.querySelector(".mp-title");
+
+  /* ---------------- 音频 ---------------- */
   var audio = new Audio();
   audio.loop = true;
   audio.preload = "none";
-  audio.volume = 0.65;
-
-  var disc = document.createElement("div");
-  disc.className = "music-disc";
-  disc.setAttribute("role", "button");
-  disc.setAttribute("tabindex", "0");
-  disc.setAttribute("aria-label", "背景音乐：点击播放或暂停，长按更换音乐");
-  disc.innerHTML =
-    '<div class="disc-ring"></div>' +
-    '<div class="disc-label"><span class="disc-icon">♪</span></div>' +
-    '<div class="disc-pause" aria-hidden="true">❚❚</div>' +
-    '<div class="disc-tip" role="status"></div>';
-  document.body.appendChild(disc);
-
-  var tipEl = disc.querySelector(".disc-tip");
-  var tipTimer = null;
-  function tip(text, ms) {
-    tipEl.textContent = text;
-    tipEl.classList.add("show");
-    clearTimeout(tipTimer);
-    tipTimer = setTimeout(function () { tipEl.classList.remove("show"); }, ms || 2400);
-  }
+  audio.volume = 0.6;
 
   var currentName = DEFAULT_NAME;
   var objectUrl = null;
+  var usingFallback = false;
 
-  function setSource(src, name, isObject) {
-    if (objectUrl && objectUrl !== src) {
-      URL.revokeObjectURL(objectUrl);
-      objectUrl = null;
+  /* 内置兜底音源：柔和小调琶音（原创，非花之舞） */
+  var synth = null;
+  function Synth() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    var ctx = new Ctx();
+    var master = ctx.createGain();
+    master.gain.value = 0.12;
+    master.connect(ctx.destination);
+    var timer = null;
+    // Am – F – C – G 的分解和弦
+    var chords = [
+      [440.0, 523.25, 659.25, 880.0],
+      [349.23, 440.0, 523.25, 698.46],
+      [523.25, 659.25, 783.99, 1046.5],
+      [392.0, 493.88, 587.33, 783.99]
+    ];
+    var step = 0;
+
+    function note(freq, t, dur) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.9, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
     }
-    if (isObject) objectUrl = src;
-    audio.src = src;
-    currentName = name || DEFAULT_NAME;
-    disc.setAttribute("data-title", currentName);
+
+    return {
+      start: function () {
+        if (ctx.state === "suspended") ctx.resume();
+        if (timer) return;
+        var i = 0;
+        function tick() {
+          var ch = chords[Math.floor(i / 4) % chords.length];
+          var f = ch[i % 4];
+          var t = ctx.currentTime + 0.02;
+          note(f, t, 1.6);
+          if (i % 8 === 0) note(f / 2, t, 2.4);
+          i++; step = i;
+        }
+        tick();
+        timer = setInterval(tick, 480);
+      },
+      stop: function () {
+        clearInterval(timer); timer = null;
+        try { ctx.suspend(); } catch (e) {}
+      }
+    };
+  }
+
+  function showPanel(show) {
+    panel.hidden = !show;
+    wrap.classList.toggle("open", show);
+  }
+
+  function setPlayingUI(on) {
+    wrap.classList.toggle("playing", on);
+    playBtn.textContent = on ? "❚❚" : "▶";
+    playBtn.setAttribute("aria-label", on ? "暂停" : "播放");
   }
 
   function play() {
-    audio.play().then(function () {
-      disc.classList.add("playing");
-      tip("正在播放：" + currentName, 1800);
-    }).catch(function () {
-      disc.classList.remove("playing");
-      tip("无法播放：" + currentName, 2600);
-    });
+    if (usingFallback) {
+      if (!synth) synth = Synth();
+      if (synth) { synth.start(); setPlayingUI(true); return; }
+    }
+    audio.play().then(function () { setPlayingUI(true); })
+      .catch(function () { useFallback("无法播放，已切到内置环境音"); });
   }
 
   function pause() {
+    if (usingFallback && synth) synth.stop();
     audio.pause();
-    disc.classList.remove("playing");
+    setPlayingUI(false);
   }
 
-  disc.addEventListener("click", function (e) {
-    if (longPressed) { longPressed = false; return; }
-    if (audio.paused) play(); else { pause(); tip("已暂停", 1200); }
+  function toggle() {
+    var on = wrap.classList.contains("playing");
+    if (on) pause(); else play();
+  }
+
+  function useFallback(msg) {
+    usingFallback = true;
+    currentName = FALLBACK_NAME;
+    titleEl.textContent = FALLBACK_NAME;
+    if (msg) flash(msg);
+    play();
+  }
+
+  function setSource(src, name, isObject) {
+    if (objectUrl && objectUrl !== src) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
+    if (isObject) objectUrl = src;
+    usingFallback = false;
+    audio.src = src;
+    currentName = name || DEFAULT_NAME;
+    titleEl.textContent = currentName;
+  }
+
+  audio.addEventListener("error", function () { useFallback(null); });
+
+  /* ---------------- 交互 ---------------- */
+  var dragging = false, moved = false, startX = 0, startY = 0, originX = 0, originY = 0;
+  var pressTimer = null;
+
+  disc.addEventListener("pointerdown", function (e) {
+    dragging = true; moved = false;
+    startX = e.clientX; startY = e.clientY;
+    var r = wrap.getBoundingClientRect();
+    originX = r.left; originY = r.top;
+    wrap.classList.add("dragging");
+    try { disc.setPointerCapture(e.pointerId); } catch (err) {}
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function () {
+      if (!moved) { picker.click(); }
+    }, 700);
   });
 
+  disc.addEventListener("pointermove", function (e) {
+    if (!dragging) return;
+    var dx = e.clientX - startX, dy = e.clientY - startY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    if (!moved) return;
+    var x = Math.min(Math.max(originX + dx, 6), window.innerWidth - wrap.offsetWidth - 6);
+    var y = Math.min(Math.max(originY + dy, 6), window.innerHeight - wrap.offsetHeight - 6);
+    wrap.style.left = x + "px";
+    wrap.style.top = y + "px";
+    wrap.style.right = "auto";
+    wrap.style.bottom = "auto";
+  });
+
+  disc.addEventListener("pointerup", function (e) {
+    dragging = false;
+    clearTimeout(pressTimer);
+    wrap.classList.remove("dragging");
+    if (!moved) {
+      var open = !panel.hidden;
+      showPanel(!open);
+    } else {
+      try {
+        localStorage.setItem("vc_disc_pos", JSON.stringify({
+          l: parseFloat(wrap.style.left), t: parseFloat(wrap.style.top)
+        }));
+      } catch (err) {}
+    }
+  });
+
+  disc.addEventListener("contextmenu", function (e) { e.preventDefault(); picker.click(); });
   disc.addEventListener("keydown", function (e) {
-    if (e.key === " " || e.key === "Enter") { e.preventDefault(); disc.click(); }
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showPanel(panel.hidden); }
   });
 
-  /* ---------- 长按换歌 ---------- */
+  playBtn.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
+  closeBtn.addEventListener("click", function (e) { e.stopPropagation(); showPanel(false); });
+
+  /* ---------------- 换歌 ---------------- */
   var picker = document.createElement("input");
   picker.type = "file";
   picker.accept = "audio/*";
   picker.style.display = "none";
   document.body.appendChild(picker);
-
-  var pressTimer = null;
-  var longPressed = false;
-
-  function startPress() {
-    longPressed = false;
-    clearTimeout(pressTimer);
-    pressTimer = setTimeout(function () {
-      longPressed = true;
-      if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) {} }
-      picker.click();
-      tip("选一首你喜欢的歌", 2600);
-    }, 550);
-  }
-  function endPress() { clearTimeout(pressTimer); }
-
-  disc.addEventListener("pointerdown", startPress);
-  disc.addEventListener("pointerup", endPress);
-  disc.addEventListener("pointerleave", endPress);
-  disc.addEventListener("pointercancel", endPress);
-  disc.addEventListener("contextmenu", function (e) {
-    e.preventDefault();
-    picker.click();
-  });
+  pickBtn.addEventListener("click", function () { picker.click(); });
 
   picker.addEventListener("change", function () {
     var f = picker.files && picker.files[0];
     if (!f) return;
-    var url = URL.createObjectURL(f);
-    setSource(url, f.name.replace(/\.[^.]+$/, ""), true);
+    setSource(URL.createObjectURL(f), f.name.replace(/\.[^.]+$/, ""), true);
     play();
     saveCustom(f);
+    flash("已切换：" + currentName);
   });
 
-  /* ---------- 记住上次选的本地音乐 ---------- */
-  var DB_NAME = "vc-music", STORE = "files", KEY = "custom";
+  function flash(text) {
+    titleEl.textContent = text;
+    clearTimeout(flash._t);
+    flash._t = setTimeout(function () { titleEl.textContent = currentName; }, 2200);
+  }
 
+  /* ---------------- 记住位置和自定义音乐 ---------------- */
+  try {
+    var pos = JSON.parse(localStorage.getItem("vc_disc_pos") || "null");
+    if (pos && typeof pos.l === "number") {
+      wrap.style.left = pos.l + "px"; wrap.style.top = pos.t + "px";
+      wrap.style.right = "auto"; wrap.style.bottom = "auto";
+    }
+  } catch (e) {}
+
+  var DB_NAME = "vc-music", STORE = "files", KEY = "custom";
   function openDB() {
     return new Promise(function (res, rej) {
       if (!window.indexedDB) return rej(new Error("no idb"));
@@ -125,38 +248,24 @@
       req.onerror = function () { rej(req.error); };
     });
   }
-
   function saveCustom(file) {
     openDB().then(function (db) {
-      var tx = db.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put({ blob: file, name: file.name, type: file.type }, KEY);
+      db.transaction(STORE, "readwrite").objectStore(STORE)
+        .put({ blob: file, name: file.name }, KEY);
     }).catch(function () {});
   }
-
   function restoreCustom() {
     openDB().then(function (db) {
-      var tx = db.transaction(STORE, "readonly");
-      var req = tx.objectStore(STORE).get(KEY);
+      var req = db.transaction(STORE, "readonly").objectStore(STORE).get(KEY);
       req.onsuccess = function () {
         var rec = req.result;
         if (rec && rec.blob) {
           setSource(URL.createObjectURL(rec.blob), (rec.name || "").replace(/\.[^.]+$/, ""), true);
-          disc.classList.add("has-custom");
-          tip("已恢复上次的音乐：" + currentName, 2600);
         }
       };
     }).catch(function () {});
   }
 
-  audio.addEventListener("error", function () {
-    if (objectUrl) return;
-    disc.classList.remove("playing");
-    tip("没找到 花之舞 音频 · 长按光碟换歌", 3600);
-  });
-
   setSource(DEFAULT_SRC, DEFAULT_NAME, false);
   restoreCustom();
-
-  /* 首次进入轻提示一次（不自动播放，浏览器会拦） */
-  setTimeout(function () { tip("点击光碟播放 · 长按换歌", 3200); }, 1600);
 })();
