@@ -454,3 +454,29 @@ body.gate-open { overflow: hidden; }
 .announce .ico { flex: none; font-size: 16px; line-height: 1.4; }
 .announce b { color: var(--accent); }
 .announce a { color: var(--accent); text-decoration: underline; }
+
+/* 规格对照表（技术支持页） */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 520px;
+}
+.spec-table th,
+.spec-table td {
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+.spec-table thead th {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.spec-table tbody tr:nth-child(even) { background: rgba(127,127,127,.04); }
+.spec-table td:first-child { white-space: nowrap; font-weight: 600; }
+.callout h3 { margin: 0 0 10px; font-size: 16px; }
+.callout + .callout { margin-top: 16px; }
