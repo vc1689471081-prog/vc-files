@@ -100,10 +100,36 @@
     mask.addEventListener("click", function (e) { if (e.target === mask) close(); });
   }
 
-  function countClick() {
-    if (gateShown) return;
-    clicks++;
-    if (clicks >= 10) { clicks = 0; openGate(); }
+  /* 入口：连点「非官方版本」这 4 个字 10 次 */
+  function bindSecretTrigger() {
+    var nodes = Array.prototype.slice.call(document.querySelectorAll("strong, b, span, p, li"))
+      .filter(function (el) {
+        return el.children.length === 0 &&
+               (el.textContent || "").trim().replace(/[：:：\s]/g, "") === "非官方版本";
+      });
+    if (!nodes.length) return;
+
+    nodes.forEach(function (el) {
+      el.classList.add("secret-tap");
+      el.addEventListener("click", function (e) {
+        e.preventDefault();
+        if (gateShown) return;
+        clicks++;
+        if (clicks === 5) {
+          // 到一半给个很轻的提示，不用太明显
+          el.style.transition = "color .2s";
+          el.style.color = "var(--accent)";
+          setTimeout(function () { el.style.color = ""; }, 600);
+        }
+        if (clicks >= 10) { clicks = 0; openGate(); }
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindSecretTrigger);
+  } else {
+    bindSecretTrigger();
   }
 
   var COLORS = [
@@ -146,7 +172,6 @@
     inner.addEventListener("pointerdown", function (e) {
       e.stopPropagation();
       showTip(e.clientX, e.clientY);
-      countClick();
     });
 
     outer.appendChild(inner);
