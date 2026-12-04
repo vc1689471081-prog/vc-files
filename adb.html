@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ADB工具在哪里 · VC文件分享</title>
+  <meta name="description" content="ADB 工具在哪下载？这里讲清楚：电脑端 platform-tools（Windows/macOS/Linux）+ 手机端免电脑方案（Shizuku/Stellar），附无线调试配对与常用命令教程。" />
+  <meta name="keywords" content="ADB,adb工具,platform-tools,adb下载,无线调试,Shizuku,Stellar,adb命令" />
+  <meta name="robots" content="index,follow" />
+  <link rel="stylesheet" href="assets/style.css?v=15" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💻</text></svg>" />
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap hero-split">
+      <div class="hero-main">
+        <div class="hero-mark" aria-hidden="true">💻</div>
+        <h1>ADB工具在哪里</h1>
+        <p class="lede">ADB 不是一个 App，是 Google 的一套装在<strong>电脑</strong>上的命令行工具。想不用电脑，就装手机端的 Shizuku / Stellar。</p>
+        <nav class="hero-nav">
+          <a href="#answer">先看结论</a>
+          <a href="#pc">电脑版下载</a>
+          <a href="#phone">手机免电脑</a>
+          <a href="#pair">无线调试教程</a>
+          <a href="#cmd">常用命令</a>
+          <a href="#compat">机型限制</a>
+          <a href="support.html">技术支持</a>
+          <a href="index.html">← 返回文件页</a>
+        </nav>
+      </div>
+      <aside class="hero-sponsor" aria-label="赞助">
+        <div class="sponsor-mini">
+          <p class="sponsor-mini-title">请我喝瓶饮料 ☕</p>
+          <img src="assets/sponsor/wechat.png" alt="微信赞赏码" loading="lazy" />
+          <p class="sponsor-mini-note">微信扫码 · 金额随意</p>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <main class="wrap">
+
+    <section id="answer" class="section">
+      <div class="section-head"><h2>先看结论</h2></div>
+      <div class="callout">
+        <ul class="notice-list">
+          <li><strong>ADB 本体没有「一个 App」</strong>：它是 Google 官方的 <code>platform-tools</code> 压缩包，解压后是 <code>adb.exe</code>、<code>fastboot.exe</code> 这些程序，跑在电脑上。</li>
+          <li><strong>要用 ADB 干活，两条路</strong>：① 电脑装 platform-tools，用数据线或无线调试连手机；② 手机装 Shizuku / Stellar，自己起一个 ADB 权限的服务，不需要电脑。</li>
+          <li><strong>只想给某个 App 授权、跑两条命令</strong>：走第 ② 条，装 Shizuku 或 Stellar 最省事。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="pc" class="section">
+      <div class="section-head">
+        <h2>电脑版 ADB（platform-tools）</h2>
+        <p class="muted">Google 官方原包，解压即用，不需要安装</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="card-top badges"><span class="badge">Windows</span><span class="badge ghost">约 8 MB</span></div>
+          <h3 class="card-title">platform-tools · Windows</h3>
+          <p class="card-desc">解压到 <code>C:\adb</code> 这类没有中文、没有空格的路径，然后在文件夹里按住 Shift 右键 →「在此处打开 PowerShell/终端」。</p>
+          <div class="card-foot">
+            <div class="sources">
+              <div class="source">
+                <div class="source-head">
+                  <span class="source-name">Windows 版 zip</span>
+                  <a class="btn small" href="https://gh-proxy.com/https://github.com/vc1689471081-prog/vc-files/releases/download/adb-tools/platform-tools-windows.zip" target="_blank" rel="noopener">下载 ↗</a>
+                </div>
+                <p class="source-note">直链（慢）：<a href="https://github.com/vc1689471081-prog/vc-files/releases/download/adb-tools/platform-tools-windows.zip" target="_blank" rel="noopener">GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top badges"><span class="badge">macOS</span><span class="badge ghost">约 16 MB</span></div>
+          <h3 class="card-title">platform-tools · macOS</h3>
+          <p class="card-desc">解压后把 <code>platform-tools</code> 文件夹放到家目录，终端里 <code>cd ~/platform-tools</code> 再执行 <code>./adb devices</code>。</p>
+          <div class="card-foot">
+            <div class="sources">
+              <div class="source">
+                <div class="source-head">
+                  <span class="source-name">macOS 版 zip</span>
+                  <a class="btn small" href="https://gh-proxy.com/https://github.com/vc1689471081-prog/vc-files/releases/download/adb-tools/platform-tools-macos.zip" target="_blank" rel="noopener">下载 ↗</a>
+                </div>
+                <p class="source-note">直链（慢）：<a href="https://github.com/vc1689471081-prog/vc-files/releases/download/adb-tools/platform-tools-macos.zip" target="_blank" rel="noopener">GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top badges"><span class="badge">Linux</span><span class="badge ghost">约 9 MB</span></div>
+          <h3 class="card-title">platform-tools · Linux</h3>
+          <p class="card-desc">解压即可，注意给 <code>adb</code> 执行权限：<code>chmod +x adb fastboot</code>；连不上手机先配 udev 规则。</p>
+          <div class="card-foot">
+            <div class="sources">
+              <div class="source">
+                <div class="source-head">
+                  <span class="source-name">Linux 版 zip</span>
+                  <a class="btn small" href="https://gh-proxy.com/https://github.com/vc1689471081-prog/vc-files/releases/download/adb-tools/platform-tools-linux.zip" target="_blank" rel="noopener">下载 ↗</a>
+                </div>
+                <p class="source-note">直链（慢）：<a href="https://github.com/vc1689471081-prog/vc-files/releases/download/adb-tools/platform-tools-linux.zip" target="_blank" rel="noopener">GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="callout" style="margin-top:18px">
+        <h3>电脑端三步跑通</h3>
+        <ul class="notice-list">
+          <li><strong>1. 解压</strong>：把 zip 解压出来，得到 <code>platform-tools</code> 文件夹（里面是 adb.exe）。</li>
+          <li><strong>2. 开调试</strong>：手机 设置 → 关于手机 → 连点「版本号」7 次 → 回设置进「开发者选项」→ 打开「USB 调试」。</li>
+          <li><strong>3. 连线验证</strong>：数据线插电脑，手机弹「允许 USB 调试吗」点允许；终端里敲 <code>adb devices</code>，能看到一串设备号 + <code>device</code> 就成功了。</li>
+          <li>不想插线：开发者选项里打开「无线调试」，用 <code>adb pair 手机IP:配对端口</code> 配对，再 <code>adb connect 手机IP:端口</code>。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="phone" class="section">
+      <div class="section-head">
+        <h2>手机端：不用电脑也有 ADB 权限</h2>
+        <p class="muted">这两个 App 会在手机里起一个「ADB 服务」，别的 App 就能借用权限</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="card-top badges"><span class="badge">免 root</span><span class="badge ghost">13.5.4</span></div>
+          <h3 class="card-title">Shizuku</h3>
+          <p class="card-desc">最通用的方案：用「无线调试」让系统自己给自己授权，起服务后给其他 App 打勾授权。</p>
+          <div class="card-foot">
+            <div class="sources">
+              <div class="source">
+                <div class="source-head">
+                  <span class="source-name">Shizuku 13.5.4 · 约 3.4 MB</span>
+                  <a class="btn small" href="https://gh-proxy.com/https://github.com/vc1689471081-prog/vc-files/releases/download/tech-support-2026-12/Shizuku_13.5.4.apk" target="_blank" rel="noopener">下载 ↗</a>
+                </div>
+                <p class="source-note">直链（慢）：<a href="https://github.com/vc1689471081-prog/vc-files/releases/download/tech-support-2026-12/Shizuku_13.5.4.apk" target="_blank" rel="noopener">GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top badges"><span class="badge">Shizuku 增强版</span><span class="badge ghost">1.0.19</span></div>
+          <h3 class="card-title">Stellar</h3>
+          <p class="card-desc">Shizuku 的深度定制分支：权限按类型细分、支持一次性授权、跟随启动、看门狗自动拉起服务。</p>
+          <div class="card-foot">
+            <div class="sources">
+              <div class="source">
+                <div class="source-head">
+                  <span class="source-name">Stellar 1.0.19 · 约 4.8 MB</span>
+                  <a class="btn small" href="https://gh-proxy.com/https://github.com/vc1689471081-prog/vc-files/releases/download/tech-support-2026-12/Stellar_1.0.19.apk" target="_blank" rel="noopener">下载 ↗</a>
+                </div>
+                <p class="source-note">直链（慢）：<a href="https://github.com/vc1689471081-prog/vc-files/releases/download/tech-support-2026-12/Stellar_1.0.19.apk" target="_blank" rel="noopener">GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-top badges"><span class="badge">文件 / 改包</span><span class="badge ghost">2.26.12</span></div>
+          <h3 class="card-title">MT管理器</h3>
+          <p class="card-desc">平时翻文件、改 APK、看存档用的；root 过才能进 <code>/data/data</code>，它本身不是 ADB 工具。</p>
+          <div class="card-foot">
+            <div class="sources">
+              <div class="source">
+                <div class="source-head">
+                  <span class="source-name">MT管理器 2.26.12 · 约 38 MB</span>
+                  <a class="btn small" href="https://gh-proxy.com/https://github.com/vc1689471081-prog/vc-files/releases/download/tech-support-2026-12/MTManager_2.26.12.apk" target="_blank" rel="noopener">下载 ↗</a>
+                </div>
+                <p class="source-note">直链（慢）：<a href="https://github.com/vc1689471081-prog/vc-files/releases/download/tech-support-2026-12/MTManager_2.26.12.apk" target="_blank" rel="noopener">GitHub</a></p>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="pair" class="section">
+      <div class="section-head"><h2>无线调试配对教程（Android 11 及以上）</h2></div>
+      <div class="callout">
+        <ul class="notice-list">
+          <li><strong>1</strong>：设置 → 关于手机 → 连点「版本号」7 次，开启开发者选项。</li>
+          <li><strong>2</strong>：设置 → 系统 → 开发者选项 → 打开「无线调试」（手机和电脑要在同一个 WiFi）。</li>
+          <li><strong>3</strong>：点「无线调试」里的「使用配对码配对设备」，会显示 <code>IP:端口</code> 和 6 位配对码。</li>
+          <li><strong>4</strong>：电脑上执行 <code>adb pair 192.168.x.x:配对端口</code>，按提示输入 6 位码，显示 <code>Successfully paired</code>。</li>
+          <li><strong>5</strong>：再执行 <code>adb connect 192.168.x.x:连接端口</code>（注意：配对端口和连接端口<strong>不是同一个</strong>），<code>adb devices</code> 里出现 <code>device</code> 即可。</li>
+          <li><strong>手机端 App（Shizuku/Stellar）</strong>：不用敲命令，点「通过无线调试启动」→ 点通知栏的「配对」→ 输入配对码，全自动。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="cmd" class="section">
+      <div class="section-head"><h2>常用命令速查</h2></div>
+      <div class="callout">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead><tr><th>目的</th><th>命令</th></tr></thead>
+            <tbody>
+              <tr><td>看有没有连上</td><td><code>adb devices</code></td></tr>
+              <tr><td>装 APK</td><td><code>adb install -r 路径\app.apk</code></td></tr>
+              <tr><td>卸载</td><td><code>adb uninstall 包名</code>（保留数据加 <code>-k</code>）</td></tr>
+              <tr><td>进手机 shell</td><td><code>adb shell</code></td></tr>
+              <tr><td>列已装应用</td><td><code>adb shell pm list packages | findstr 关键字</code></td></tr>
+              <tr><td>启动某个界面</td><td><code>adb shell am start -n 包名/活动名</code></td></tr>
+              <tr><td>把文件拉到电脑</td><td><code>adb pull /sdcard/a.txt D:\</code></td></tr>
+              <tr><td>把文件推到手机</td><td><code>adb push D:\a.txt /sdcard/</code></td></tr>
+              <tr><td>给 App 授运行时权限</td><td><code>adb shell pm grant 包名 android.permission.XXX</code></td></tr>
+              <tr><td>无线连接</td><td><code>adb connect IP:端口</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" style="margin-top:12px">macOS / Linux 把 <code>adb</code> 前加 <code>./</code>（在当前目录时），路径分隔符换成 <code>/</code>。</p>
+      </div>
+    </section>
+
+    <section id="compat" class="section">
+      <div class="section-head"><h2>哪些手机 / 电脑用不了</h2></div>
+      <div class="callout">
+        <div class="table-wrap">
+          <table class="spec-table">
+            <thead><tr><th>情况</th><th>能不能用</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>Android 11 及以上</td><td>可以</td><td>手机端就能完成无线调试配对，不用电脑也能起 Shizuku/Stellar。</td></tr>
+              <tr><td>Android 7.0 ～ 10</td><td>部分可以</td><td>没有「无线调试配对」，手机端 App 起不来；要用电脑 adb 或 root 启动一次。</td></tr>
+              <tr><td>Android 6.0 及以下</td><td>基本不行</td><td>Shizuku / Stellar 最低要求 Android 7.0；老系统只能电脑直连跑命令。</td></tr>
+              <tr><td>HarmonyOS NEXT（纯血鸿蒙）</td><td>不行</td><td>不兼容安卓 APK，Shizuku/Stellar/MT 都装不了；ADB 也用不了。</td></tr>
+              <tr><td>HarmonyOS 4 及以下</td><td>可以</td><td>还带安卓兼容层，按安卓的流程走。</td></tr>
+              <tr><td>MIUI / HyperOS（小米、红米）</td><td>可以，要额外设置</td><td>开发者选项里必须打开「USB 调试（安全设置）」并登录小米账号，否则授权类操作会失败。</td></tr>
+              <tr><td>部分华为 / 荣耀 / 平板</td><td>看情况</td><td>个别机型没有「无线调试」入口或被限制，只能用电脑 adb 或 root。</td></tr>
+              <tr><td>Windows 7 / 很老的电脑</td><td>可以，但要驱动</td><td>系统可能认不出手机，需要装厂商 USB 驱动（小米助手 / 华为手机助手等）。</td></tr>
+              <tr><td>只有手机、没有电脑</td><td>可以</td><td>装 Shizuku 或 Stellar，走无线调试自动配对即可。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul class="notice-list" style="margin-top:14px">
+          <li><strong>连不上先查三件事</strong>：数据线是不是只能充电的线、手机有没有点「允许 USB 调试」、开发者选项里的 USB 模式有没有选「传输文件」。</li>
+          <li><strong>adb 提示 unauthorized</strong>：手机上会弹授权框，点允许；没弹就 <code>adb kill-server</code> 再 <code>adb devices</code>。</li>
+          <li><strong>无线调试连一会就断</strong>：手机锁屏后 WiFi 休眠会导致断开，把 Shizuku/Stellar 加进电池白名单。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="sponsor" class="section">
+      <div class="section-head"><h2>赞助</h2></div>
+      <div class="sponsor-grid">
+        <div class="sponsor-card">
+          <h3>微信赞赏</h3>
+          <img src="assets/sponsor/wechat.png" alt="微信赞赏码" loading="lazy" />
+          <p class="note">这些工具和教程帮到你的话，可以扫码请我喝瓶水，感谢支持。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>VC文件分享 · ADB / platform-tools 版权归 Google 所有，此处仅为转载分享。</p>
+      <p class="muted"><a href="index.html">← 返回文件页</a></p>
+    </div>
+  </footer>
+</body>
+</html>
