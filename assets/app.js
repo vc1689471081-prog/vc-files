@@ -50,95 +50,128 @@
     });
   }
 
+  function buildCard(s) {
+    const tpl = $("#card-tpl");
+    const node = tpl.content.cloneNode(true);
+    node.querySelector(".card-title").textContent = s.name;
+    node.querySelector(".card-cat").textContent = catName(s.category);
+    node.querySelector(".card-desc").textContent = s.desc || "";
+    const tags = node.querySelector(".tags");
+    (s.tags || []).forEach((t) => {
+      const span = document.createElement("span");
+      span.className = "tag";
+      span.textContent = t;
+      tags.appendChild(span);
+    });
+    const foot = node.querySelector(".card-foot");
+    const btn = node.querySelector(".btn");
+    btn.remove();
+
+    const sources = s.downloads && s.downloads.length
+      ? s.downloads
+      : (s.url ? [{ label: "下载", url: s.url }] : []);
+
+    if (!sources.length) {
+      const dis = document.createElement("span");
+      dis.className = "btn btn-disabled";
+      dis.textContent = "地址待补充";
+      foot.appendChild(dis);
+      return node;
+    }
+
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "btn dl-toggle";
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.textContent = `下载（${sources.length} 个来源） ▾`;
+
+    const box = document.createElement("div");
+    box.className = "sources";
+    box.hidden = true;
+
+    sources.forEach((src) => {
+      const row = document.createElement("div");
+      row.className = "source";
+
+      const head = document.createElement("div");
+      head.className = "source-head";
+      const name = document.createElement("span");
+      name.className = "source-name";
+      name.textContent = src.label || "下载";
+      const link = document.createElement("a");
+      link.className = "btn small";
+      link.href = src.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "打开 ↗";
+      head.appendChild(name);
+      head.appendChild(link);
+      row.appendChild(head);
+
+      if (src.note) {
+        const note = document.createElement("p");
+        note.className = "source-note";
+        note.textContent = src.note;
+        row.appendChild(note);
+      }
+      box.appendChild(row);
+    });
+
+    toggle.addEventListener("click", () => {
+      const open = !box.hidden;
+      box.hidden = open;
+      toggle.setAttribute("aria-expanded", String(!open));
+      toggle.textContent = open ? `下载（${sources.length} 个来源） ▾` : "收起下载 ▴";
+    });
+
+    foot.appendChild(toggle);
+    foot.appendChild(box);
+    return node;
+  }
+
+  /* 按分类分组：选「全部」时是分类总览，不再是乱七八糟一大片 */
   function renderGrid() {
     const grid = $("#grid");
-    const tpl = $("#card-tpl");
     const list = filtered();
     grid.innerHTML = "";
     $("#empty").hidden = list.length > 0;
     $("#count").textContent = `${list.length} / ${state.data.software.length} 个`;
 
-    list.forEach((s) => {
-      const node = tpl.content.cloneNode(true);
-      node.querySelector(".card-title").textContent = s.name;
-      node.querySelector(".card-cat").textContent = catName(s.category);
-      node.querySelector(".card-desc").textContent = s.desc || "";
-      const tags = node.querySelector(".tags");
-      (s.tags || []).forEach((t) => {
-        const span = document.createElement("span");
-        span.className = "tag";
-        span.textContent = t;
-        tags.appendChild(span);
+    if (!list.length) return;
+
+    const order = state.data.categories.filter((c) => c.id !== "all").map((c) => c.id);
+    const groups = [];
+    if (state.cat === "all") {
+      order.forEach((id) => {
+        const items = list.filter((s) => s.category === id);
+        if (items.length) groups.push({ id, items });
       });
-      const foot = node.querySelector(".card-foot");
-      const btn = node.querySelector(".btn");
-      btn.remove();
+      const rest = list.filter((s) => order.indexOf(s.category) === -1);
+      if (rest.length) groups.push({ id: "other", items: rest });
+    } else {
+      groups.push({ id: state.cat, items: list });
+    }
 
-      const sources = s.downloads && s.downloads.length
-        ? s.downloads
-        : (s.url ? [{ label: "下载", url: s.url }] : []);
+    groups.forEach((g) => {
+      const sec = document.createElement("section");
+      sec.className = "cat-group";
 
-      if (!sources.length) {
-        const dis = document.createElement("span");
-        dis.className = "btn btn-disabled";
-        dis.textContent = "地址待补充";
-        foot.appendChild(dis);
-        return;
-      }
+      const h = document.createElement("h3");
+      h.className = "cat-title";
+      h.appendChild(document.createTextNode(catName(g.id)));
+      const n = document.createElement("span");
+      n.className = "n";
+      n.textContent = g.items.length;
+      h.appendChild(n);
+      sec.appendChild(h);
 
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "btn dl-toggle";
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.textContent = `下载（${sources.length} 个来源） ▾`;
-
-      const box = document.createElement("div");
-      box.className = "sources";
-      box.hidden = true;
-
-      sources.forEach((src) => {
-        const row = document.createElement("div");
-        row.className = "source";
-
-        const head = document.createElement("div");
-        head.className = "source-head";
-        const name = document.createElement("span");
-        name.className = "source-name";
-        name.textContent = src.label || "下载";
-        const link = document.createElement("a");
-        link.className = "btn small";
-        link.href = src.url;
-        link.target = "_blank";
-        link.rel = "noopener";
-        link.textContent = "打开 ↗";
-        head.appendChild(name);
-        head.appendChild(link);
-        row.appendChild(head);
-
-        if (src.note) {
-          const note = document.createElement("p");
-          note.className = "source-note";
-          note.textContent = src.note;
-          row.appendChild(note);
-        }
-        box.appendChild(row);
-      });
-
-      toggle.addEventListener("click", () => {
-        const open = !box.hidden;
-        box.hidden = open;
-        toggle.setAttribute("aria-expanded", String(!open));
-        toggle.textContent = open
-          ? `下载（${sources.length} 个来源） ▾`
-          : `收起下载 ▴`;
-      });
-
-      foot.appendChild(toggle);
-      foot.appendChild(box);
-      grid.appendChild(node);
+      const gd = document.createElement("div");
+      gd.className = "grid";
+      g.items.forEach((s) => gd.appendChild(buildCard(s)));
+      sec.appendChild(gd);
+      grid.appendChild(sec);
     });
   }
-
 
   function renderContact() {
     const c = (state.data.site || {}).contact;
