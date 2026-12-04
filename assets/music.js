@@ -15,10 +15,20 @@
   wrap.innerHTML =
     '<div class="music-panel" hidden>' +
     '  <div class="mp-head"><span class="mp-title">花之舞 · Flower Dance</span></div>' +
+    '  <div class="mp-progress">' +
+    '    <span class="mp-time mp-cur">0:00</span>' +
+    '    <input class="mp-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="播放进度">' +
+    '    <span class="mp-time mp-dur">0:00</span>' +
+    '  </div>' +
     '  <div class="mp-row">' +
     '    <button class="mp-btn mp-play" type="button" aria-label="播放或暂停">▶</button>' +
     '    <button class="mp-btn mp-pick" type="button">换歌</button>' +
     '    <button class="mp-btn mp-close" type="button" aria-label="收起">✕</button>' +
+    '  </div>' +
+    '  <div class="mp-vol">' +
+    '    <span class="mp-vol-icon">🔊</span>' +
+    '    <input class="mp-vol-range" type="range" min="0" max="100" value="60" step="1" aria-label="音量">' +
+    '    <span class="mp-vol-num">60</span>' +
     '  </div>' +
     '  <div class="mp-note">长按光碟也能换歌<br>若你还在放别的音乐，两边会同时响、可能混在一起</div>' +
     '</div>' +
@@ -34,6 +44,12 @@
   var pickBtn = wrap.querySelector(".mp-pick");
   var closeBtn = wrap.querySelector(".mp-close");
   var titleEl = wrap.querySelector(".mp-title");
+  var seekEl = wrap.querySelector(".mp-seek");
+  var curEl = wrap.querySelector(".mp-cur");
+  var durEl = wrap.querySelector(".mp-dur");
+  var volEl = wrap.querySelector(".mp-vol-range");
+  var volNum = wrap.querySelector(".mp-vol-num");
+  var volIcon = wrap.querySelector(".mp-vol-icon");
 
   /* ---------------- 音频 ---------------- */
   var audio = new Audio();
@@ -96,6 +112,9 @@
       stop: function () {
         clearInterval(timer); timer = null;
         try { ctx.suspend(); } catch (e) {}
+      },
+      setVolume: function (v) {
+        try { master.gain.value = 0.12 * Math.max(0, Math.min(1, v)); } catch (e) {}
       }
     };
   }
@@ -137,6 +156,7 @@
 
   function useFallback(msg) {
     usingFallback = true;
+    wrap.classList.add("no-seek");
     currentName = FALLBACK_NAME;
     titleEl.textContent = FALLBACK_NAME;
     if (msg) flash(msg);
@@ -144,6 +164,7 @@
   }
 
   function setSource(src, name, isObject) {
+    wrap.classList.remove("no-seek");
     if (objectUrl && objectUrl !== src) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
     if (isObject) objectUrl = src;
     usingFallback = false;
@@ -339,6 +360,77 @@
 
   playBtn.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
   closeBtn.addEventListener("click", function (e) { e.stopPropagation(); showPanel(false); });
+
+
+  /* ---------------- 进度条 / 音量 ---------------- */
+  function fmt(t) {
+    if (!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t / 60), sec = Math.floor(t % 60);
+    return m + ":" + (sec < 10 ? "0" + sec : sec);
+  }
+
+  var seeking = false;
+
+  function syncProgress() {
+    var d = audio.duration;
+    if (!isFinite(d) || d <= 0) {
+      durEl.textContent = "0:00";
+      seekEl.value = 0;
+      curEl.textContent = "0:00";
+      return;
+    }
+    durEl.textContent = fmt(d);
+    if (!seeking) {
+      var pos = Math.round((audio.currentTime / d) * 1000);
+      seekEl.value = String(pos);
+      seekEl.style.setProperty("--pct", (pos / 10) + "%");
+      curEl.textContent = fmt(audio.currentTime);
+    }
+  }
+
+  audio.addEventListener("timeupdate", syncProgress);
+  audio.addEventListener("loadedmetadata", syncProgress);
+  audio.addEventListener("durationchange", syncProgress);
+
+  seekEl.addEventListener("pointerdown", function () { seeking = true; });
+  seekEl.addEventListener("input", function () {
+    seeking = true;
+    var d = audio.duration;
+    seekEl.style.setProperty("--pct", (seekEl.value / 10) + "%");
+    if (isFinite(d) && d > 0) curEl.textContent = fmt((seekEl.value / 1000) * d);
+  });
+  seekEl.addEventListener("change", function () {
+    var d = audio.duration;
+    if (isFinite(d) && d > 0) {
+      audio.currentTime = (seekEl.value / 1000) * d;
+    }
+    seeking = false;
+    syncProgress();
+  });
+  ["pointerup", "pointercancel", "blur"].forEach(function (e) {
+    seekEl.addEventListener(e, function () { seeking = false; });
+  });
+
+  /* 音量 */
+  function applyVolume(v, save) {
+    v = Math.max(0, Math.min(100, v));
+    audio.volume = v / 100;
+    if (synth && synth.setVolume) synth.setVolume(v / 100);
+    volEl.value = String(v);
+    volEl.style.setProperty("--pct", v + "%");
+    volNum.textContent = v;
+    volIcon.textContent = v === 0 ? "🔇" : (v < 40 ? "🔈" : "🔊");
+    if (save) { try { localStorage.setItem("vc_volume", String(v)); } catch (e) {} }
+  }
+
+  volEl.addEventListener("input", function () { applyVolume(parseInt(volEl.value, 10), true); });
+
+  var savedVol = 60;
+  try {
+    var sv = parseInt(localStorage.getItem("vc_volume") || "", 10);
+    if (!isNaN(sv)) savedVol = sv;
+  } catch (e) {}
+  applyVolume(savedVol, false);
 
   /* ---------------- 换歌 ---------------- */
   var picker = document.createElement("input");
