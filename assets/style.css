@@ -34,6 +34,9 @@
 
 * { box-sizing: border-box; }
 
+/* hidden 必须压过任何 display 规则，否则展开/收起会失效 */
+[hidden] { display: none !important; }
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -162,7 +165,7 @@ body::after {
 }
 .hero-nav a {
   display: inline-block;
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, .55);
@@ -197,14 +200,14 @@ body::after {
 
 /* ---------- 区块 ---------- */
 .section {
-  margin: 26px 0;
+  margin: 34px 0;
   background: var(--card);
   backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
   border: 1px solid var(--line);
   border-radius: calc(var(--radius) + 4px);
   box-shadow: var(--shadow);
-  padding: 24px 26px 26px;
+  padding: 30px 32px 32px;
   position: relative;
   z-index: 1;
 }
@@ -234,13 +237,13 @@ body::after {
 .count { color: var(--muted); font-size: 13px; }
 
 /* ---------- 分类总览 ---------- */
-.cat-group { margin-bottom: 26px; }
+.cat-group { margin-bottom: 34px; }
 .cat-group:last-child { margin-bottom: 0; }
 .cat-title {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   font-size: 16px;
   color: var(--text);
 }
@@ -261,8 +264,8 @@ body::after {
 /* ---------- 卡片 ---------- */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 22px;
 }
 #grid { display: block; }
 
@@ -270,7 +273,7 @@ body::after {
   background: var(--card-solid);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 18px 18px 16px;
+  padding: 22px 22px 20px;
   box-shadow: 0 4px 16px rgba(40, 55, 90, .06);
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s;
   display: flex;
@@ -305,10 +308,10 @@ body::after {
   padding-top: 2px;
 }
 .card-desc {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   color: var(--muted);
   font-size: 13.8px;
-  line-height: 1.7;
+  line-height: 1.85;
 }
 .card-foot { margin-top: auto; }
 
@@ -330,8 +333,8 @@ body::after {
 .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 8px;
+  margin-bottom: 14px;
 }
 .tag {
   font-size: 11.5px;
@@ -375,11 +378,12 @@ body::after {
 .dl-toggle { width: 100%; justify-content: center; }
 
 /* ---------- 下载源 ---------- */
-.sources { margin-top: 10px; display: grid; gap: 10px; }
+.sources { margin-top: 12px; display: grid; gap: 12px; }
+.sources[hidden] { display: none !important; }
 .source {
   border: 1px dashed var(--line);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 14px 16px;
   background: rgba(127, 140, 165, .05);
 }
 .source-head {
@@ -391,7 +395,7 @@ body::after {
 }
 .source-name { font-size: 13.5px; font-weight: 600; }
 .source-note {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-size: 12.8px;
   color: var(--muted);
   white-space: pre-line;
@@ -404,7 +408,7 @@ body::after {
   background: rgba(255, 255, 255, .55);
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 16px 18px;
+  padding: 20px 22px;
 }
 @media (prefers-color-scheme: dark) {
   .callout { background: rgba(255, 255, 255, .04); }
@@ -415,7 +419,7 @@ body::after {
   margin: 0;
   padding-left: 20px;
 }
-.notice-list li { margin: 6px 0; font-size: 13.8px; line-height: 1.7; }
+.notice-list li { margin: 9px 0; font-size: 13.8px; line-height: 1.85; }
 .notice-list code,
 .card-desc code,
 .callout code {
@@ -565,8 +569,8 @@ body::after {
   .hero-split { flex-direction: column; }
   .hero-main { padding: 22px; }
   .hero-sponsor { flex: 0 0 auto; width: 100%; max-width: 280px; }
-  .section { padding: 18px 16px 20px; }
-  .grid { grid-template-columns: 1fr; }
+  .section { padding: 22px 18px 24px; }
+  .grid { grid-template-columns: 1fr; gap: 18px; }
   .search { min-width: 100%; }
 }
 
