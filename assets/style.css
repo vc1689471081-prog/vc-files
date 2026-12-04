@@ -1002,3 +1002,6 @@ input[type="range"].mp-vol-range::-moz-range-thumb {
   50% { transform: translateX(7px); }
   75% { transform: translateX(-4px); }
 }
+
+/* 隐藏入口的点击热区：不加显眼样式，只去掉默认选中 */
+.secret-tap { cursor: default; -webkit-tap-highlight-color: transparent; user-select: none; }
