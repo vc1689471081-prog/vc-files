@@ -10,6 +10,41 @@
   layer.setAttribute("aria-hidden", "true");
   document.body.appendChild(layer);
 
+  /* ---------- 点花瓣的暖心话 ---------- */
+  var TIPS = [
+    "今天也辛苦啦，记得喝口水 🌸",
+    "慢一点也没关系，你已经很努力了。",
+    "如果累了，就抬头看看窗外。",
+    "有人惦记你，只是没说出来而已。",
+    "坏运气会过去的，像花瓣一样。",
+    "你比昨天更厉害了一点。",
+    "别忘了好好吃饭呀。",
+    "难过的时候，允许自己难过一会儿。",
+    "深呼吸，一切都会好起来的。",
+    "你值得被温柔对待。",
+    "把烦恼交给风吧。",
+    "今天也要开心一点点。"
+  ];
+  var lastTip = -1;
+
+  var tipBox = document.createElement("div");
+  tipBox.className = "petal-tip";
+  tipBox.setAttribute("role", "status");
+  document.body.appendChild(tipBox);
+  var tipTimer = null;
+
+  function showTip(x, y) {
+    var i = (Math.random() * TIPS.length) | 0;
+    if (i === lastTip) i = (i + 1) % TIPS.length;
+    lastTip = i;
+    tipBox.textContent = TIPS[i];
+    tipBox.style.left = Math.min(Math.max(x, 90), window.innerWidth - 90) + "px";
+    tipBox.style.top = Math.min(Math.max(y - 54, 64), window.innerHeight - 80) + "px";
+    tipBox.classList.add("show");
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(function () { tipBox.classList.remove("show"); }, 2600);
+  }
+
   var COLORS = [
     "#ffd9e4", "#ffc4d6", "#ffe8f0", "#f7b7cb", "#fff1f6"
   ];
@@ -46,6 +81,11 @@
     inner.style.animationDuration = swayDur + "s, " + (dur * 0.35).toFixed(1) + "s";
     inner.style.setProperty("--sway", sway.toFixed(0) + "px");
     inner.style.setProperty("--rot", rot.toFixed(0) + "deg");
+
+    inner.addEventListener("pointerdown", function (e) {
+      e.stopPropagation();
+      showTip(e.clientX, e.clientY);
+    });
 
     outer.appendChild(inner);
     layer.appendChild(outer);
