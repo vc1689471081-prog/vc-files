@@ -5,7 +5,7 @@
    · 默认曲目 assets/music/flower-dance.mp3；没有这个文件时用内置的柔和小调环境音兜底，保证一定有声音
 */
 (function () {
-  var DEFAULT_SRC = "assets/music/flower-dance.mp3";
+  var DEFAULT_SRC = "assets/music/flower-dance.m4a";
   var DEFAULT_NAME = "花之舞 · Flower Dance";
   var FALLBACK_NAME = "环境音（花之舞未上传）";
 
@@ -44,6 +44,7 @@
   var currentName = DEFAULT_NAME;
   var objectUrl = null;
   var usingFallback = false;
+  var objectiveSrc = "m4a";
 
   /* 内置兜底音源：柔和小调琶音（原创，非花之舞） */
   var synth = null;
@@ -147,7 +148,16 @@
     titleEl.textContent = currentName;
   }
 
-  audio.addEventListener("error", function () { useFallback(null); });
+  var triedMp3 = false;
+  audio.addEventListener("error", function () {
+    if (objectiveSrc === "m4a" && !triedMp3) {
+      triedMp3 = true;
+      audio.src = "assets/music/flower-dance.mp3";
+      if (wrap.classList.contains("playing")) play();
+      return;
+    }
+    useFallback(null);
+  });
 
   /* ---------------- 交互 ---------------- */
   var dragging = false, moved = false, startX = 0, startY = 0, originX = 0, originY = 0;
