@@ -6,9 +6,25 @@
   <title>嘎啦game · VC文件分享</title>
   <meta name="description" content="嘎啦game（Galgame / 视觉小说）小合集：千恋＊万花、魔女的夜宴、CLANNAD、命运石之门、苍之彼方的四重奏、白色相簿2，含平台与手机可玩性说明。" />
   <meta name="keywords" content="galgame,嘎啦game,视觉小说,千恋万花,魔女的夜宴,CLANNAD,命运石之门,白色相簿2" />
-  <meta name="robots" content="index,follow" />
-  <link rel="stylesheet" href="assets/style.css?v=26" />
+  <meta name="robots" content="noindex,nofollow,noarchive" />
+  <link rel="stylesheet" href="assets/style.css?v=27" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
+  <script>
+    /* 隐藏页守卫：没通过口令就直接踢回首页 */
+    (function () {
+      var ok = false;
+      try { ok = localStorage.getItem("vc_gal_ok") === "1"; } catch (e) {}
+      if (!ok) {
+        document.documentElement.innerHTML =
+          '<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;' +
+          'background:#10141c;color:#e8ecf4;font:15px/1.8 -apple-system,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;text-align:center">' +
+          '<div><h2 style="margin:0 0 8px;font-size:18px">页面不存在</h2>' +
+          '<p style="color:#8b95a6;margin:0 0 18px">你访问的页面不在公开目录里。</p>' +
+          '<a href="index.html" style="color:#ff92b4">← 回首页</a></div></body>';
+        try { history.replaceState(null, "", "index.html"); } catch (e) {}
+      }
+    })();
+  </script>
 </head>
 <body>
   <header class="hero">
@@ -205,7 +221,7 @@
       <p class="muted"><a href="index.html">← 返回文件页</a></p>
     </div>
   </footer>
-  <script src="assets/sakura.js?v=3" defer></script>
+  <script src="assets/sakura.js?v=4" defer></script>
   <script src="assets/clock.js?v=1" defer></script>
   <script src="assets/music.js?v=6" defer></script>
 </body>
