@@ -48,7 +48,7 @@
 
   /* ---------- 隐藏页入口：连点 10 次花瓣 ---------- */
   var SECRET_PAGE = "galgame.html";
-  var PASS = "VC分享";
+  var PASS = "VC";
   var clicks = 0;
   var gateShown = false;
 
@@ -80,7 +80,7 @@
       mask.remove();
     }
     function submit() {
-      if (input.value.trim() === PASS) {
+      if ((input.value || "").trim() === PASS) {
         try { localStorage.setItem("vc_gal_ok", "1"); } catch (e) {}
         location.href = SECRET_PAGE;
       } else {
@@ -115,12 +115,6 @@
         e.preventDefault();
         if (gateShown) return;
         clicks++;
-        if (clicks === 5) {
-          // 到一半给个很轻的提示，不用太明显
-          el.style.transition = "color .2s";
-          el.style.color = "var(--accent)";
-          setTimeout(function () { el.style.color = ""; }, 600);
-        }
         if (clicks >= 10) { clicks = 0; openGate(); }
       });
     });
