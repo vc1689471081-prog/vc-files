@@ -866,3 +866,69 @@ body::after {
   .disc-icon { font-size: 16px; }
   .music-panel { width: 196px; bottom: 64px; }
 }
+
+/* ---------- 播放器：进度与音量 ---------- */
+.mp-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+.mp-time {
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: center;
+}
+.music-widget.no-seek .mp-progress { display: none; }
+
+input[type="range"].mp-seek,
+input[type="range"].mp-vol-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(127, 140, 165, .28);
+  outline: none;
+  cursor: pointer;
+  --pct: 0%;
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background-size: var(--pct) 100%;
+  background-repeat: no-repeat;
+}
+input[type="range"].mp-seek::-webkit-slider-thumb,
+input[type="range"].mp-vol-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent);
+  box-shadow: 0 1px 4px rgba(40, 55, 90, .25);
+  cursor: pointer;
+}
+input[type="range"].mp-seek::-moz-range-thumb,
+input[type="range"].mp-vol-range::-moz-range-thumb {
+  width: 13px; height: 13px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--accent); cursor: pointer;
+}
+
+.mp-vol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mp-vol-icon { font-size: 13px; width: 16px; text-align: center; }
+.mp-vol-num {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 22px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.music-panel { width: 236px; }
+@media (max-width: 560px) { .music-panel { width: 214px; } }
