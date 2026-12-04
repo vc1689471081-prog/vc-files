@@ -38,7 +38,7 @@
   /* ---------------- 音频 ---------------- */
   var audio = new Audio();
   audio.loop = true;
-  audio.preload = "none";
+  audio.preload = "auto";
   audio.volume = 0.6;
 
   var currentName = DEFAULT_NAME;
@@ -159,6 +159,62 @@
     useFallback(null);
   });
 
+
+  /* ---------------- 自动播放 ---------------- */
+  var waitingGesture = false;
+
+  function unlockOnGesture() {
+    var evts = ["pointerdown", "touchstart", "keydown", "wheel", "scroll"];
+    function once() {
+      evts.forEach(function (e) { window.removeEventListener(e, once, true); });
+      waitingGesture = false;
+      audio.muted = false;
+      audio.volume = 0.6;
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    evts.forEach(function (e) {
+      window.addEventListener(e, once, { once: true, capture: true, passive: true });
+    });
+  }
+
+  function tryAutoplay() {
+    audio.muted = false;
+    audio.volume = 0.6;
+    var p = audio.play();
+    if (!p || !p.then) { setPlayingUI(true); return; }
+    p.then(function () {
+      setPlayingUI(true);
+    }).catch(function () {
+      // 被浏览器拦了：先静音播（这样碟片会转），等用户动一下再开声音
+      audio.muted = true;
+      var q = audio.play();
+      if (q && q.then) {
+        q.then(function () {
+          setPlayingUI(true);
+          waitingGesture = true;
+          unlockOnGesture();
+        }).catch(function () { installOneTapStart(); });
+      } else {
+        installOneTapStart();
+      }
+    });
+  }
+
+  /* 连静音播放都不行时的兜底：任意一次点击就播 */
+  function installOneTapStart() {
+    function go() {
+      window.removeEventListener("pointerdown", go, true);
+      window.removeEventListener("keydown", go, true);
+      audio.muted = false;
+      audio.volume = 0.6;
+      var p = audio.play();
+      if (p && p.then) p.then(function () { setPlayingUI(true); }).catch(function () {});
+    }
+    window.addEventListener("pointerdown", go, { once: true, capture: true });
+    window.addEventListener("keydown", go, { once: true, capture: true });
+  }
+
   /* ---------------- 交互 ---------------- */
   var dragging = false, moved = false, startX = 0, startY = 0, originX = 0, originY = 0;
   var pressTimer = null;
@@ -225,6 +281,7 @@
     var f = picker.files && picker.files[0];
     if (!f) return;
     setSource(URL.createObjectURL(f), f.name.replace(/\.[^.]+$/, ""), true);
+    audio.muted = false;
     play();
     saveCustom(f);
     flash("已切换：" + currentName);
@@ -277,5 +334,14 @@
   }
 
   setSource(DEFAULT_SRC, DEFAULT_NAME, false);
+  audio.autoplay = true;
+  audio.setAttribute("playsinline", "");
+
   restoreCustom();
+
+  /* 等音频元数据就绪就尝试自动播放 */
+  audio.addEventListener("loadedmetadata", function () { tryAutoplay(); }, { once: true });
+  setTimeout(function () {
+    if (!wrap.classList.contains("playing")) tryAutoplay();
+  }, 800);
 })();
