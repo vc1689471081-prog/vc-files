@@ -2,7 +2,7 @@
    · 点击光碟：展开或收起小面板
    · 面板里：播放·暂停、换歌、关闭
    · 长按或右键光碟：直接换歌
-   · 默认曲目 assets/music/flower-dance.mp3；没有这个文件时用内置的柔和小调环境音兜底，保证一定有声音
+   · 默认曲目 assets/music/flower-dance.m4a；按需加载，首次交互后才开始下载；没有文件时用内置的柔和小调环境音兜底
 */
 (function () {
   var DEFAULT_SRC = "assets/music/flower-dance.m4a";
@@ -54,7 +54,7 @@
   /* ---------------- 音频 ---------------- */
   var audio = new Audio();
   audio.loop = true;
-  audio.preload = "auto";
+  audio.preload = "none";
   audio.volume = 0.6;
 
   var currentName = DEFAULT_NAME;
@@ -130,7 +130,14 @@
     playBtn.setAttribute("aria-label", on ? "暂停" : "播放");
   }
 
+  function ensureSource() {
+    if (!usingFallback && !audio.getAttribute("src")) {
+      setSource(DEFAULT_SRC, DEFAULT_NAME, false);
+    }
+  }
+
   function play() {
+    ensureSource();
     markPlaying(true);
     startHeartbeat();
     if (usingFallback) {
@@ -496,15 +503,26 @@
     }).catch(function () {});
   }
 
-  setSource(DEFAULT_SRC, DEFAULT_NAME, false);
-  audio.autoplay = true;
   audio.setAttribute("playsinline", "");
 
   restoreCustom();
 
-  /* 等音频元数据就绪就尝试自动播放 */
-  audio.addEventListener("loadedmetadata", function () { tryAutoplay(); }, { once: true });
-  setTimeout(function () {
-    if (!wrap.classList.contains("playing")) tryAutoplay();
-  }, 800);
+  /* 按需加载：默认曲目不提前挂 src，也不预下载。
+     用户第一次在播放器之外操作时，再加载默认曲目并沿用原来的自动播放逻辑；
+     直接点播放器按钮时由 play() 自己补上音源，避免第一次点击被误判成暂停。 */
+  var lazyStarted = false;
+  function startLazyAudio(event) {
+    if (lazyStarted) return;
+    var target = event && event.target;
+    if (target && target.nodeType === 1 && wrap.contains(target)) return;
+    lazyStarted = true;
+    ensureSource();
+    ["pointerdown", "touchstart", "keydown"].forEach(function (name) {
+      window.removeEventListener(name, startLazyAudio, { capture: true });
+    });
+    tryAutoplay();
+  }
+  ["pointerdown", "touchstart", "keydown"].forEach(function (name) {
+    window.addEventListener(name, startLazyAudio, { capture: true, passive: true });
+  });
 })();
