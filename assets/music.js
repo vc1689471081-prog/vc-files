@@ -56,6 +56,7 @@
   audio.loop = true;
   audio.preload = "none";
   audio.volume = 0.6;
+  var lazyStarted = false;
 
   var currentName = DEFAULT_NAME;
   var objectUrl = null;
@@ -138,6 +139,7 @@
 
   function play() {
     ensureSource();
+    lazyStarted = true;
     markPlaying(true);
     startHeartbeat();
     if (usingFallback) {
@@ -510,7 +512,6 @@
   /* 按需加载：默认曲目不提前挂 src，也不预下载。
      用户第一次在播放器之外操作时，再加载默认曲目并沿用原来的自动播放逻辑；
      直接点播放器按钮时由 play() 自己补上音源，避免第一次点击被误判成暂停。 */
-  var lazyStarted = false;
   function startLazyAudio(event) {
     if (lazyStarted) return;
     var target = event && event.target;
